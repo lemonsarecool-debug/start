@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>She Was Right</title>
+<meta name="claude:search" content="She Was Right is a tiny joke game with original pixel-art creatures, where every side quest proves your girlfriend right. Walk a blossom meadow, search the tall grass, time a berry toss to befriend three creatures, then go home to hear the final verdict. Retro handheld look in plum, magenta and cream, played with arrow keys or on-screen buttons.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--plum:#4b1d4f;--mag:#c42b83;--cream:#fff3ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:#f7c9dc;color:var(--plum);font:500 17px/1.35 "Pixelify Sans","Trebuchet MS",sans-serif;overflow-x:clip;
+padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+main{min-height:100%;display:grid;grid-template-columns:100%;place-content:center;justify-items:center;gap:12px;padding-block:14px;position:relative}
+h1{font-size:clamp(32px,6vw,46px);line-height:1;margin:0;font-weight:700}
+.dev{width:min(100%,560px,max(290px,calc((100svh - 300px)*1.3)));background:var(--mag);border-radius:26px 26px 52px 26px;padding:16px;box-shadow:inset 0 5px 0 #e56aac,inset 0 -8px 0 #8d1a60,0 12px 0 #dd93b6}
+.top{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:0 4px 8px}
+#slots{display:flex;gap:6px}#slots canvas{width:34px;height:34px;background:#8d1a60;border-radius:9px;image-rendering:pixelated}
+#slots .no{filter:brightness(0);opacity:.35}
+.scr{position:relative;border:8px solid var(--plum);border-radius:12px;overflow:hidden;background:var(--plum)}
+#c{display:block;width:100%;aspect-ratio:240/176;image-rendering:pixelated}
+#say{position:absolute;inset:auto 6px 6px;background:var(--cream);border:3px solid var(--plum);border-radius:9px;padding:7px 11px;min-height:58px;cursor:pointer}
+.ctl{display:flex;justify-content:space-between;align-items:center;padding:14px 10px 6px}
+.pad{display:grid;grid-template:repeat(3,44px)/repeat(3,44px)}
+button{font:inherit;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--plum);color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:active{background:#2f0f33}
+.pad i{background:var(--plum)}
+#u{grid-area:1/2;border-radius:10px 10px 0 0}#l{grid-area:2/1;border-radius:10px 0 0 10px}.pad i{grid-area:2/2}#r{grid-area:2/3;border-radius:0 10px 10px 0}#d{grid-area:3/2;border-radius:0 0 10px 10px}
+#a{width:84px;height:84px;border-radius:50%;font-size:32px;font-weight:700;box-shadow:0 5px 0 #2f0f33}
+#say .ans{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}#say .ans button{min-height:36px;padding:4px 12px;border-radius:8px;background:#f7c9dc;color:var(--plum)}#say .ans .on{background:var(--mag);color:#fff}
+p{margin:0;text-align:center}
+.pt{position:fixed;top:-20px;width:13px;height:10px;background:#e56aac;border-radius:80% 10% 80% 10%;animation:f linear infinite;pointer-events:none}
+@keyframes f{to{transform:translate(90px,110vh) rotate(500deg)}}
+@media(prefers-reduced-motion:reduce){.pt{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>She Was Right</h1>
+<div class="dev">
+<div class="top"><span id="goal">Her 0, You 0</span><div id="slots"></div></div>
+<div class="scr"><canvas id="c" width="240" height="176" role="img" aria-label="Game screen: a blossom meadow"></canvas><div id="say" aria-live="polite"></div></div>
+<div class="ctl"><div class="pad"><button id="u" aria-label="Up">▲</button><button id="l" aria-label="Left">◀</button><i></i><button id="r" aria-label="Right">▶</button><button id="d" aria-label="Down">▼</button></div><button id="a" aria-label="A, action">A</button></div>
+</div>
+<p>Arrow keys to walk, space for A</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),g=$('c').getContext('2d'),P='#4b1d4f';
+g.imageSmoothingEnabled=false;
+// shapes on a 32 grid: e=ellipse r=rect; a trailing 1 paints only over what is already there
+const raster=(sh,n)=>{const c=document.createElement('canvas'),k=32/n;c.width=c.height=n+2;const x=c.getContext('2d'),m={};
+ for(const [t,a,b,w,h,col,clip] of sh)for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=(i+.5)*k,Y=(j+.5)*k,q=i+','+j;
+  const hit=t=='e'?((X-a)/w)**2+((Y-b)/h)**2<=1:X>=a&&X<a+w&&Y>=b&&Y<b+h;if(hit&&(!clip||m[q]))m[q]=col}
+ for(const q in m){const [i,j]=q.split(',').map(Number);x.fillStyle=P;for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if(!m[(i+u)+','+(j+v)])x.fillRect(i+u+1,j+v+1,1,1)}
+ for(const q in m){const [i,j]=q.split(',').map(Number);x.fillStyle=m[q];x.fillRect(i+1,j+1,1,1)}return c};
+const eyes=(a,b,y)=>[['e',a,y,1.8,2.5,'#2a1030'],['e',b,y,1.8,2.5,'#2a1030'],['r',a-1,y-2,1.2,1.2,'#fff'],['r',b-1,y-2,1.2,1.2,'#fff'],['e',a-3,y+4,2,1.2,'#ff7fb0',1],['e',b+3,y+4,2,1.2,'#ff7fb0',1]];
+const pals=[
+{n:'Plumbit',c:'She said something was in this grass. You said it was the wind.',a:['So, was it the wind?','No','No, she was right'],s:[['e',10,8,3.2,7.5,'#a04a98'],['e',22,8,3.2,7.5,'#a04a98'],['e',10,9,1.4,5,'#f5a3c7'],['e',22,9,1.4,5,'#f5a3c7'],['e',16,20,11,10,'#a04a98'],['e',17,30,13,6,'#7b3078',1],['e',10,14,3,2,'#cf86c5',1],['e',16,11,5,2,'#58a86b'],...eyes(12,20,20)]},
+{n:'Toastle',c:'She said turtles can be toast. You said that is not a thing.',a:['Is it a thing?','Yes','Yes, she was right'],s:[['e',8,27,3.5,2.6,'#5fb3a1'],['e',20,27,3.5,2.6,'#5fb3a1'],['e',26,20,5.5,5.5,'#7accb8'],['r',4,9,19,17,'#a65a3a'],['e',9,9,6,5,'#a65a3a'],['e',18,9,6,5,'#a65a3a'],['r',6,10,15,14,'#f0bd98'],['e',10,10,4,3,'#f0bd98'],['e',17,10,4,3,'#f0bd98'],['e',11.5,15,2.7,2.7,'#d6397f'],['e',15.5,15,2.7,2.7,'#d6397f'],['e',13.5,18,2.6,2.8,'#d6397f'],['e',27,19,1.6,2.3,'#2a1030'],['r',26,17,1.2,1.2,'#fff'],['e',26,23,2,1.1,'#ff7fb0',1]]},
+{n:'Mopuff',c:'She said to turn left back there. You said you knew the way.',a:['Did you know the way?','She was right','She was so right'],s:[['e',6,12,6,7,'#9d8be0'],['e',26,12,6,7,'#9d8be0'],['e',8,22,4,5,'#7a67c4'],['e',24,22,4,5,'#7a67c4'],['e',6,12,2.4,3,'#ffd3e6'],['e',26,12,2.4,3,'#ffd3e6'],['r',11,3,1.5,6,P],['r',20,3,1.5,6,P],['e',11,3,2,2,'#d6397f'],['e',21,3,2,2,'#d6397f'],['e',16,18,8,10,'#fff'],['e',10,17,4,4,'#fff'],['e',22,17,4,4,'#fff'],['e',16,29,9,5,'#d9cff5',1],...eyes(13,19,16)]}];
+const kid=(f)=>[['r',10,25,4,6,P],['r',18,25,4,6,P],['e',16,23,7,6,'#c42b83'],['e',16,27,7,3,'#8d1a60',1],['e',16,11,9,9,'#5a3527'],...(f==1?[]:[['e',16+(f==2?-2:f==3?2:0),13,7,6,'#e9b392']]),...(f==0?[['e',13,13,1.3,2,P],['e',19,13,1.3,2,P]]:f==2?[['e',11,13,1.3,2,P]]:f==3?[['e',21,13,1.3,2,P]]:[])];
+const kids=[0,1,2,3].map(f=>raster(kid(f),18));
+const her=raster([['e',16,15,10,12,'#3d2230'],['r',11,25,4,6,'#e9b392'],['r',17,25,4,6,'#e9b392'],['e',16,23,6,6,'#a04a98'],['e',16,27,8,3,'#7b3078'],['e',16,13,6.5,6,'#e9b392'],['e',16,7,8,4,'#3d2230'],['e',22,5,3,2.5,'#f08fbd'],['e',13,13,1.3,2,P],['e',19,13,1.3,2,P]],18);
+pals.forEach(p=>{p.big=raster(p.s,52);p.sm=raster(p.s,16);const c=raster(p.s,32);$('slots').append(c);p.slot=c});
+const map=['TTTTTTTTTTTTTTT','T..ggg...HHH..T','T..ggg...HHH..T','T.fggg....p...T','T....pppppp.f.T','Tf...p.....gggT','T.wwwpf....gggT','T.wwwp.......fT','T.www.ggg...f.T','T..f..ggg.....T','TTTTTTTTTTTTTTT'];
+const patch=(x,y)=>map[y][x]!='g'?-1:y<4?0:x>10?1:2;
+const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+const E=(c,x,y,w,h)=>{g.fillStyle=c;for(let j=-h;j<h;j++){const q=Math.round(w*Math.sqrt(1-((j+.5)/h)**2));g.fillRect(Math.round(x)-q,Math.round(y)+j,q*2,1)}};
+let scene='walk',pick=0,S={x:10,y:3,got:[]},mode='say',face=0,mv=null,held=null,trail=[],steps=0,foe=0,hits=0,miss=0,berry=null,q=[],after=null,T=0,last=0;
+const say=(l,f)=>{q=[...l];after=f;mode='say';next()};
+const ask=l=>{$('say').textContent=l[0];const w=document.createElement('div');w.className='ans';l.slice(1).forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();next()};b.className=i?'':'on';w.append(b)});$('say').append(w);pick=0};
+const flip=()=>{const b=$('say').querySelectorAll('.ans button');if(mode=='say'&&b.length){pick^=1;b.forEach((x,i)=>x.className=i==pick?'on':'')}};
+const next=()=>{if(q.length){$('say').hidden=false;const l=q.shift();Array.isArray(l)?ask(l):$('say').textContent=l+' ▾'}else{$('say').hidden=true;const f=after;after=null;mode='walk';f&&f()}};
+const hud=()=>{pals.forEach((p,i)=>p.slot.className=S.got.includes(i)?'':'no');$('goal').textContent=`Her ${S.got.length+(scene=='end')}, You 0`};
+const hint=t=>{$('say').hidden=false;$('say').textContent=t};
+const aim=()=>{mode='meet';hint('Press A when the berry is over the heart!')};
+const width=()=>[34,28,24][S.got.length]||24, pos=()=>Math.sin(T/ (520-S.got.length*70));
+const meet=i=>{foe=i;hits=miss=0;scene='meet';say([`Oh! A wild ${pals[i].n} peeked out!`,pals[i].c,'Toss it a berry and apologize.'],aim)};
+const toss=()=>{const ok=Math.abs(pos()*70)<width()/2;mode='wait';$('say').hidden=true;berry={t:0,ok}};
+const land=()=>{const p=pals[foe],ok=berry.ok;berry=null;
+ if(ok&&++hits==2){S.got.push(foe);hud();const done=S.got.length==3;say([`${p.n} is your friend now!`,p.a,done?'Side quests done. She is waiting at home. Go tell her.':'Side quest complete. Her: 1 more point. You: still 0.'],()=>{scene='walk';steps=0})}
+ else if(ok)say([`Yum! She said it would want two.`],aim);
+ else if(++miss==3)say([`${p.n} hid. She said to be patient. Try the grass again!`],()=>{scene='walk';steps=0});
+ else say(['Missed. She did say to aim for the heart.'],aim)};
+const end=()=>{scene='end';hud();say(['Final quest: that GitHub thing you sent her.',['She said it was AI. Was she right?','Yes','Obviously yes'],'Correct! Final score: her 4, you 0.','You did win one thing though. You got her.','P.S. This game was made by AI too. She would know.'],()=>{mode='over';hint('The end. Press A to be wrong again.')})};
+const D={u:[0,-1,1],d:[0,1,0],l:[-1,0,2],r:[1,0,3]};
+const act=()=>{if(mode=='say')next();else if(mode=='meet')toss();else if(mode=='over'){S={x:10,y:3,got:[]};trail=[];scene='walk';face=0;hud();start()}};
+const start=()=>say(['Her: There are 3 creatures hiding in the tall grass.','You: No there are not.','Go check the tall grass, then.']);
+const step=k=>{const [dx,dy,f]=D[k];face=f;const x=S.x+dx,y=S.y+dy,t=map[y][x];
+ if(k=='u'&&x==10&&y==2){held=null;S.got.length==3?end():say(['Her: Did you check all the tall grass? Because I can tell you did not.']);return}
+ if(x==12&&y==3){held=null;S.got.length==3?end():say(['Her: Did you check all the tall grass? Because I can tell you did not.']);return}
+ if('THw'.includes(t))return;trail.unshift([S.x,S.y]);trail.length=Math.min(trail.length,3);mv={x:S.x,y:S.y,t:0};S.x=x;S.y=y};
+const arrive=()=>{const p=patch(S.x,S.y);if(p<0){steps=0;return}if(!S.got.includes(p)&&++steps>=2){held=null;meet(p)}};
+const tree=(x,y)=>{R('#7a4a55',x+6,y+9,4,7);E(P,x+8,y+6,9,8);E('#d95a9b',x+8,y+6,8,7);E('#f08fbd',x+6,y+4,5,4);R('#ffd3e6',x+4,y+2,2,1)};
+const world=()=>{R('#a6d9a8',0,0,240,176);
+ for(let y=0;y<11;y++)for(let x=0;x<15;x++){const t=map[y][x],a=x*16,b=y*16;
+  if((x*7+y*3)%4==0){R('#86c48f',a+4,b+6,1,3);R('#86c48f',a+6,b+5,1,4)}
+  if(t=='p'){R('#f6dccb',a,b,16,16);R('#e6bfae',a+4,b+10,3,1);R('#e6bfae',a+11,b+4,2,1)}
+  if(t=='w'){R('#69b7dd',a,b,16,16);R('#b9e4f5',a+3+(T/500+x|0)%4*2,b+6,5,1);if(map[y-1][x]!='w')R('#4488b5',a,b,16,3)}
+  if(t=='f'){for(const [u,v] of [[4,5],[11,10]]){E('#fff',a+u,b+v,3,3);R('#c42b83',a+u-1,b+v-1,2,2)}}
+  if(t=='g'){const live=!S.got.includes(patch(x,y)),w=live&&Math.sin(T/170+x*2+y)>.6?1:0;R('#6fbb86',a,b,16,16);for(let i=0;i<4;i++)for(let j=0;j<2;j++){R('#3f8f68',a+i*4+w,b+j*8+1,2,6);R('#94d49c',a+i*4+w,b+j*8+1,1,3)}}}
+ // house
+ R(P,143,20,50,29);R('#fff3ea',144,28,48,20);R('#7b3078',140,14,56,15);R('#a04a98',142,14,52,8);R(P,161,33,14,15);R('#c42b83',162,34,12,14);R('#fff',171,41,2,2);R(P,147,33,10,9);R('#9fd9f0',148,34,8,7);R(P,179,33,10,9);R('#9fd9f0',180,34,8,7);
+ if(S.got.length==3){const b=Math.sin(T/200)*2;heart(168,8+b,1)}
+ let f=mv?mv.t:1,ox=mv?mv.x+(S.x-mv.x)*f:S.x,oy=mv?mv.y+(S.y-mv.y)*f:S.y;
+ const at=S.got.map((p,i)=>{const n=trail[i]||[S.x,S.y],o=trail[i+1]||n;return mv?[p,o[0]+(n[0]-o[0])*f,o[1]+(n[1]-o[1])*f,i]:[p,...n,i]}).filter((_,i)=>trail[i]);
+ const draw=[[2.9,()=>{E('#6aa877',12*16+8,3*16+14,6,2);g.drawImage(her,12*16-2,3*16-5)}],...at.map(([p,x,y,i])=>[y,()=>{E('#6aa877',x*16+8,y*16+14,6,2);g.drawImage(pals[p].sm,x*16-1|0,y*16-3-Math.abs(Math.sin(T/160+i))*2|0)}]),[oy+.1,()=>{E('#6aa877',ox*16+8,oy*16+14,6,2);g.drawImage(kids[face],ox*16-2|0,oy*16-5-(mv?Math.sin(f*Math.PI)*2:0)|0);if(map[S.y][S.x]=='g'&&!mv)for(let i=0;i<4;i++)R('#3f8f68',S.x*16+i*4,S.y*16+11,2,5)}]];
+ for(let x=0;x<15;x++)tree(x*16,0);
+ draw.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
+ for(let y=1;y<11;y++)for(let x=0;x<15;x++)if(map[y][x]=='T')tree(x*16,y*16)};
+const heart=(x,y,k)=>{E('#d6397f',x-3*k,y,4*k,4*k);E('#d6397f',x+3*k,y,4*k,4*k);for(let j=0;j<7*k;j++)R('#d6397f',x-7*k+j,y+k+j,14*k-2*j,1);R('#ffd3e6',x-5*k,y-2*k,2*k,k)};
+const sky=()=>{['#7b3078','#a8448c','#d9689f','#f291b2','#fbbfc8'].forEach((c,i)=>R(c,0,i*20,240,22));E('#fff3ea',196,28,13,13);E('#c96a9f',50,112,70,34);E('#b85a95',190,116,90,36);const h=scene=='end'?66:96;R('#6fbb86',0,h,240,176-h);R('#94d49c',0,h,240,3);
+ for(let i=0;i<14;i++){const x=(i*41+T/40)%250,y=(i*29+T/30)%100;R('#ffd3e6',x,y,3,2)}};
+const fight=()=>{sky();const p=pals[foe];E('#4f9e74',160,103,42,9);const happy=S.got.includes(foe),j=mode=='wait'?0:Math.abs(Math.sin(T/(happy?130:320)))*(happy?10:3);
+ g.drawImage(p.big,133,50-j|0);g.drawImage(kids[1],26,68,40,40);
+ for(let i=0;i<2;i++)if(i<hits)heart(150+i*20,34,1);
+ if(berry){const t=berry.t,ex=berry.ok?160:205,x=50+(ex-50)*t,y=80-Math.sin(t*Math.PI)*55;E(P,x,y,5,5);E('#d6397f',x,y,4,4);R('#58a86b',x-1,y-6,3,2)}
+ if(mode=='meet'){const w=width();R(P,46,8,148,14);R('#fff3ea',48,10,144,10);R('#f5a3c7',120-w/2,10,w,10);heart(120,13,1);const x=120+pos()*70;E(P,x,15,6,6);E('#7b3078',x,15,5,5);R('#58a86b',x-1,8,3,2)}};
+const finale=()=>{sky();g.save();g.translate(0,-28);heart(120,46+Math.sin(T/400)*2,2);g.drawImage(kids[0],82,66,40,40);g.drawImage(her,116,66,40,40);[[0,26],[1,54],[2,162]].forEach(([p,x],i)=>g.drawImage(pals[p].sm,x+(i==2?0:-4),78-Math.abs(Math.sin(T/220+i))*8|0,27,27));g.restore()};
+const loop=t=>{const dt=Math.min(50,t-last);last=t;T+=dt;
+ if(mode=='walk'&&scene=='walk'){if(mv){mv.t+=dt/170;if(mv.t>=1){mv=null;arrive()}}if(!mv&&held&&mode=='walk')step(held)}
+ if(berry){berry.t+=dt/650;if(berry.t>=1)land()}
+ scene=='walk'?world():scene=='meet'?fight():finale();requestAnimationFrame(loop)};
+const keys={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
+addEventListener('keydown',e=>{const k=keys[e.key];if(k){if(!e.repeat)flip();held=k;e.preventDefault()}else if((e.key==' '||e.key=='Enter')){e.preventDefault();if(!e.repeat)act()}});
+addEventListener('keyup',e=>{if(keys[e.key]==held)held=null});addEventListener('blur',()=>held=null);
+for(const k of 'udlr'){const b=$(k);b.onpointerdown=e=>{e.preventDefault();flip();held=k;if(mode=='walk'&&scene=='walk'&&!mv)step(k)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>held=null;b.oncontextmenu=e=>e.preventDefault()}
+$('a').onpointerdown=e=>{e.preventDefault();act()};$('say').onclick=act;
+for(let i=0;i<9;i++){const s=document.createElement('span');s.className='pt';s.style.cssText=`left:${i*12}%;animation-duration:${9+i%4*3}s;animation-delay:-${i*2.3}s`;document.body.prepend(s)}
+window.claude?.hot?.snapshot(()=>S);
+const boot=d=>{if(d?.got)S=d;hud();if(S.got.length==0)start();else{$('say').hidden=true;mode='walk'}requestAnimationFrame(loop)};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+window.__t=()=>({S,mode,scene,p:pos()*70,w:width()});
+}</script>
+</body>
+</html>
