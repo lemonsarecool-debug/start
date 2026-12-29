@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>She Was Right</title>
+<meta name="claude:search" content="She Was Right is a tiny 3D joke game with original toon creatures. Pick a partner, run around a blossom meadow while wild creatures swarm you, and your berries throw themselves. Level-up cards, side quests and a giant boss all prove your girlfriend right. Like a cute monster-collecting survivor game, played with arrow keys or by dragging a finger.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3a1640;--mag:#c42b83;--cream:#fffaf6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{background:#a9dcf2;color:var(--ink);font:500 18px/1.35 "Pixelify Sans","Trebuchet MS",sans-serif}
+#game{position:fixed;inset:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.box{background:var(--cream);border:3px solid var(--ink);border-radius:12px;box-shadow:inset 0 0 0 3px #f0b4d0}
+.hud{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.box.q{padding:9px 14px;max-width:62%}.box.s{padding:9px 14px;text-align:right;white-space:nowrap}
+h1{font-size:19px;line-height:1.1;margin:0 0 3px;color:var(--mag);font-weight:700}
+#boss{position:absolute;left:50%;top:calc(104px + env(safe-area-inset-top,0px));translate:-50% 0;width:min(340px,86%);padding:7px 13px;pointer-events:none}
+.bar{height:11px;border:2px solid var(--ink);border-radius:9px;background:#d9c5da;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#35b46f;transition:width .2s}
+#me{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:210px;padding:9px 14px 12px;pointer-events:none}
+#me div:first-child{display:flex;justify-content:space-between}#me label{font-size:14px;display:block;margin-top:3px}
+#say{position:absolute;left:50%;translate:-50% 0;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - 24px));min-height:104px;padding:16px 20px;font-size:20px;cursor:pointer}
+[hidden]{display:none!important}
+.ans{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;color:var(--ink);background:#fbdbe9;border:3px solid var(--ink);border-radius:10px;min-height:44px;padding:5px 15px;cursor:pointer}
+button.on{background:var(--mag);color:#fff}button:focus-visible{outline:3px solid #2a7fd0;outline-offset:2px}
+#cards{position:absolute;inset:0;background:#3a164099;display:grid;place-content:center;justify-items:center;gap:14px;padding:16px;text-align:center}
+#cards h2{color:#fff;margin:0;font-size:32px}
+#deck{display:grid;grid-template-columns:repeat(3,minmax(0,200px));gap:12px}
+#deck button{background:var(--cream);color:var(--ink);padding:18px 14px;min-height:150px;font-size:17px}#deck b{display:block;font-size:22px;color:var(--mag);margin-bottom:8px}#deck .on{background:#fbdbe9;box-shadow:0 0 0 4px var(--mag)}
+@media(max-width:600px){#deck{grid-template-columns:minmax(0,320px)}#deck button{min-height:0;padding:12px}#deck b{margin-bottom:2px}}
+#joy{position:absolute;width:96px;height:96px;margin:-48px;border:4px solid #fff;border-radius:50%;pointer-events:none;opacity:.8}#joy i{position:absolute;left:24px;top:24px;width:40px;height:40px;border-radius:50%;background:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c" role="img" aria-label="A 3D blossom meadow with a little house"></canvas>
+<div class="hud"><div class="box q"><h1>She Was Right</h1><span id="goal">Loading the meadow</span></div><div class="box s" id="score">Her 0<br>You 0</div></div>
+<div class="box" id="boss" hidden><span>WELL, ACTUALLY</span><div class="bar"><i id="bb"></i></div></div>
+<div class="box" id="me"><div><span id="pn">You</span><span id="lv">Lv 1</span></div><label>Pride</label><div class="bar"><i id="hp"></i></div><label>Being wrong experience</label><div class="bar"><i id="xp" style="background:#3f9be0"></i></div></div>
+<div id="joy" hidden><i></i></div>
+<div id="cards" hidden><h2>Level up!</h2><div id="deck"></div></div>
+<div class="box" id="say" hidden></div><div class="sr" id="sr" aria-live="polite"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),T=window.THREE,cv=$('c');let ren;
+try{ren=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){$('goal').textContent='This game needs 3D graphics, which this browser has turned off. Try Chrome or Safari.'}
+if(ren){
+const INK='#3a1640',scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,.1,140);
+scene.background=new T.Color('#a9dcf2');scene.fog=new T.Fog('#bfe4f2',34,75);
+ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+scene.add(new T.HemisphereLight('#ffffff','#e7b9d6',.5));const sun=new T.DirectionalLight('#fff4ea',.62);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60});sun.shadow.bias=-.002;scene.add(sun,sun.target);
+// toon look: three light steps, one merged mesh per model, plus an ink outline hull
+const gm=new T.DataTexture(new Uint8Array([150,150,150,255,205,205,205,255,255,255,255,255]),3,1,T.RGBAFormat);gm.minFilter=gm.magFilter=T.NearestFilter;gm.needsUpdate=true;
+const toon=new T.MeshToonMaterial({vertexColors:true,gradientMap:gm}),line=w=>{const m=new T.MeshBasicMaterial({color:INK,side:T.BackSide});m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 on;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position+on*${w};`)};m.customProgramCacheKey=()=>'o'+w;return m},ink=line('0.04'),inkT=line('0.07');
+const base={s:new T.SphereGeometry(1,16,12),b:new T.BoxGeometry(2,2,2),c:new T.ConeGeometry(1,2,10),y:new T.CylinderGeometry(1,1,2,16)};for(const k in base)base[k]=base[k].toNonIndexed();
+const build=parts=>{const P=[],N=[],C=[],O=[],col=new T.Color(),m=new T.Matrix4(),nm=new T.Matrix3(),v=new T.Vector3(),q=new T.Quaternion();
+ for(const [t,x,y,z,a,b,c,color,rx=0,ry=0,rz=0] of parts){const g=base[t],p=g.attributes.position,n=g.attributes.normal,big=Math.max(a,b,c)>.17;col.set(color);
+  m.compose(new T.Vector3(x,y,z),q.setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(a,b,c));nm.getNormalMatrix(m);
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const o=v.clone().applyMatrix3(nm).normalize();v.applyMatrix4(m);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(col.r,col.g,col.b);big?O.push(o.x,o.y,o.z):O.push(0,0,0)}}
+ const g=new T.BufferGeometry();for(const [k,a] of [['position',P],['normal',N],['color',C],['on',O]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));return g};
+const make=g=>{const o=new T.Group(),a=new T.Mesh(g,toon);a.castShadow=true;o.add(a,new T.Mesh(g,ink));return o};
+const face=(y,z,w,r=.085)=>[-1,1].flatMap(s=>[['s',s*w,y,z,r,r*1.45,r*.7,'#24102b'],['s',s*w-.02,y+r*.6,z+r*.55,r*.38,r*.38,r*.3,'#ffffff'],['s',s*(w+.13),y-.16,z-.03,.085,.05,.05,'#ff6fa8']]);
+const G={
+Plumbit:build([['s',0,.62,0,.6,.56,.54,'#a54e9f'],['s',0,.42,.12,.44,.33,.45,'#d79ad0'],['s',-.24,1.38,-.05,.15,.48,.1,'#a54e9f',0,0,.16],['s',.24,1.38,-.05,.15,.48,.1,'#a54e9f',0,0,-.16],['s',-.24,1.36,.03,.08,.34,.06,'#ffb3d2',0,0,.16],['s',.24,1.36,.03,.08,.34,.06,'#ffb3d2',0,0,-.16],['s',0,1.17,.12,.26,.06,.17,'#4fae6c',.2,.5,0],['s',-.25,.1,.22,.18,.12,.26,'#7b3078'],['s',.25,.1,.22,.18,.12,.26,'#7b3078'],['s',0,.5,-.56,.18,.18,.18,'#ffffff'],...face(.76,.5,.21)]),
+Toastle:build([['s',0,.42,0,.55,.3,.62,'#74cbb6'],...[-1,1].flatMap(s=>[['s',s*.42,.16,.35,.17,.17,.2,'#4fa592'],['s',s*.42,.16,-.35,.17,.17,.2,'#4fa592']]),['s',0,.68,.72,.36,.34,.34,'#74cbb6'],['b',0,.8,-.12,.56,.15,.5,'#a85c3c',.14],['s',-.27,.86,-.62,.33,.17,.25,'#a85c3c',.14],['s',.27,.86,-.62,.33,.17,.25,'#a85c3c',.14],['b',0,.92,-.12,.45,.07,.41,'#f3c3a0',.14],['s',-.12,1.02,-.24,.17,.07,.17,'#d6397f'],['s',.12,1.02,-.24,.17,.07,.17,'#d6397f'],['b',0,.99,-.07,.155,.05,.155,'#d6397f',0,.785,0],...face(.73,1.02,.15,.07)]),
+Mopuff:build([['s',0,.85,0,.48,.5,.42,'#ffffff'],['s',-.3,.62,.05,.28,.26,.28,'#f2eaff'],['s',.3,.62,.05,.28,.26,.28,'#f2eaff'],['s',0,.5,.1,.32,.25,.28,'#ffffff'],['s',0,1.25,-.02,.3,.22,.28,'#ffffff'],...[-1,1].flatMap(s=>[['s',s*.82,1.12,-.15,.48,.52,.08,'#9d8be8',0,s*.35,s*-.4],['s',s*.68,.58,-.15,.34,.36,.08,'#7a67c9',0,s*.35,s*.4],['s',s*.84,1.14,-.04,.2,.24,.06,'#ffc9e1',0,s*.35,s*-.4],['y',s*.17,1.62,0,.025,.2,.025,INK,0,0,s*-.3],['s',s*.24,1.83,0,.1,.1,.1,'#d6397f']]),...face(.92,.4,.18)])};
+const kid=(h,top,low,extra)=>build([['y',-.16,.2,0,.12,.2,.13,low],['y',.16,.2,0,.12,.2,.13,low],['s',-.16,.07,.07,.16,.1,.23,'#ffffff'],['s',.16,.07,.07,.16,.1,.23,'#ffffff'],['s',0,.72,0,.36,.4,.29,top],['s',-.4,.7,.05,.11,.27,.12,top,0,0,-.35],['s',.4,.7,.05,.11,.27,.12,top,0,0,.35],['s',-.48,.47,.08,.09,.09,.09,'#eeb794'],['s',.48,.47,.08,.09,.09,.09,'#eeb794'],['s',0,1.36,0,.46,.43,.42,'#eeb794'],['s',0,1.5,-.1,.52,.42,.46,h],...face(1.32,.4,.17,.065),...extra]);
+const him=make(kid('#5a3527','#d6397f','#3d4f86',[['s',0,.75,-.32,.27,.3,.17,'#7b3078'],['s',-.2,1.72,.22,.22,.15,.2,'#5a3527'],['s',.15,1.74,.22,.24,.15,.2,'#5a3527']]));
+const her=make(kid('#3b2130','#a54e9f','#eeb794',[['c',0,.52,0,.5,.32,.45,'#a54e9f'],['s',0,1.05,-.32,.46,.62,.2,'#3b2130'],['s',-.4,1.15,-.02,.13,.45,.2,'#3b2130'],['s',.4,1.15,-.02,.13,.45,.2,'#3b2130'],['s',0,1.73,.18,.38,.13,.22,'#3b2130'],['s',.4,1.68,.18,.14,.14,.1,'#ff8fc0'],['s',.4,1.68,.27,.06,.06,.05,'#ffffff']]));
+const heartG=build([['s',-.17,.12,0,.24,.24,.16,'#e8408c'],['s',.17,.12,0,.24,.24,.16,'#e8408c'],['c',0,-.2,0,.38,.28,.17,'#e8408c',Math.PI,0,0]]);
+// ground, painted with chunky pixels
+const pc=document.createElement('canvas');pc.width=pc.height=512;{const x=pc.getContext('2d'),k=6.4,p=w=>(w+40)*k,dot=(c,a,b,r)=>{x.fillStyle=c;x.beginPath();x.arc(p(a),p(b),r*k,0,7);x.fill()};
+ x.fillStyle='#8ed58a';x.fillRect(0,0,512,512);x.fillStyle='#84cc82';for(let i=0;i<40;i++)for(let j=0;j<40;j++)if((i+j)%2)x.fillRect(i*12.8,j*12.8,12.8,12.8);
+ x.fillStyle='#b4e8a4';for(let i=0;i<500;i++)x.fillRect(Math.random()*512|0,Math.random()*512|0,3,2);
+ for(const [c,r] of [['#dba48f',1.75],['#f7dcc6',1.4]]){for(let z=-7;z<17;z+=.3)dot(c,Math.sin(z*.28)*2.2,z,r);for(let a=0;a<14;a+=.3)dot(c,a,4+Math.sin(a*.4),r)}
+ dot('#f7dcc6',-12,9,5);dot('#3f8fc4',-12,9,4.3);dot('#66bfe8',-12,9.25,3.9);x.fillStyle='#d3f1fb';for(const [a,b] of [[-13.5,8],[-11,10],[-12.5,11],[-10.5,7.6]])x.fillRect(p(a),p(b),8,2)}
+const tex=new T.CanvasTexture(pc);tex.magFilter=T.NearestFilter;tex.anisotropy=4;const ground=new T.Mesh(new T.CircleGeometry(40,48),new T.MeshToonMaterial({map:tex,gradientMap:gm}));
+{const u=ground.geometry.attributes.uv,p=ground.geometry.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,(p.getX(i)+40)/80,(p.getY(i)+40)/80)}
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const sea=new T.Mesh(new T.CircleGeometry(140,32),new T.MeshBasicMaterial({color:'#7ccb86'}));sea.rotation.x=-Math.PI/2;sea.position.y=-.2;scene.add(sea);
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const many=(g,list,o=1)=>{for(const m of o?[toon,inkT]:[toon]){const I=new T.InstancedMesh(g,m,list.length),d=new T.Object3D();list.forEach(([x,z,s,y=0],i)=>{d.position.set(x,y,z);d.scale.setScalar(s);d.rotation.y=x*7;d.updateMatrix();I.setMatrixAt(i,d.matrix)});I.castShadow=o&&m==toon;I.frustumCulled=false;scene.add(I)}};
+const tree=(a,b,c)=>build([['y',0,.7,0,.28,.8,.28,'#8a5146'],['s',0,2,0,1.3,1,1.3,a],['s',-.5,2.6,.2,.85,.75,.85,b],['s',.5,2.75,-.2,.85,.75,.85,b],['s',0,3.2,.1,.75,.6,.75,c]]);
+const pinks=[[-7,-6,1],[8,-8,1.1],[14,-2,1],[-15,-3,1.15],[9,12,1],[-5,15,.9]],ring=[],ringP=[],bush=[];
+for(let i=0;i<78;i++){const a=i/78*6.283,r=26+rnd()*4,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>12)bush.push([x*.98,z*.98,.8+rnd()*.5]);else(rnd()>.4?ring:ringP).push([x,z,1.1+rnd()*.7])}
+many(tree('#3f9f63','#57b974','#83d68c'),ring);many(tree('#e0609f','#f291bd','#ffc4dc'),pinks.concat(ringP));many(build([['s',0,.35,0,.9,.6,.8,'#4aa868'],['s',.45,.6,.1,.45,.4,.45,'#6cc87f']]),bush);
+const tufts=[],fl=[];for(let i=0;i<520;i++){const a=rnd()*6.283,r=5+rnd()*20,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x+12,z-9)<5.3||Math.abs(x-Math.sin(z*.28)*2.2)<2.2||Math.hypot(x,z+10)<5)continue;(i%5?tufts:fl).push([x,z,.7+rnd()*.7])}
+many(build([['c',-.13,.22,0,.07,.24,.07,'#3f9f63',0,0,.3],['c',0,.28,0,.08,.3,.08,'#5cbd72'],['c',.13,.22,.03,.07,.24,.07,'#3f9f63',0,0,-.3]]),tufts,0);
+many(build([['y',0,.14,0,.025,.14,.025,'#3f9f63'],...[0,1,2,3,4].map(i=>['s',Math.cos(i*1.257)*.11,.3,Math.sin(i*1.257)*.11,.09,.05,.09,'#ffffff']),['s',0,.33,0,.07,.05,.07,'#d6397f']]),fl,0);
+// stepped plateaus on the horizon
+many(build([['y',0,1,0,5,1.6,5,'#b9786a'],['y',0,2.7,0,5.2,.3,5.2,'#8ed58a'],['y',1,3.7,-1,3,1,3,'#b9786a'],['y',1,4.8,-1,3.2,.25,3.2,'#a7e29b']]),[[-22,-36,1.2],[-4,-42,1.5],[16,-38,1.25],[36,-22,1.3],[-38,-16,1.3],[41,0,1]]);
+const house=make(build([['b',0,1.4,0,2.4,1.4,1.7,'#fff1e6'],['b',0,.15,0,2.5,.16,1.8,'#b9786a'],['b',0,3.25,.98,2.8,.13,1.35,'#8d3a86',.72],['b',0,3.25,-.98,2.8,.13,1.35,'#8d3a86',-.72],['b',0,3.05,0,2.35,.85,.85,'#fff1e6',.785],['b',1.4,4,-.6,.3,.7,.3,'#b9786a'],['b',0,.95,1.72,.52,.85,.08,'#c42b83'],['s',.3,.95,1.84,.07,.07,.07,'#fff'],...[-1,1].flatMap(s=>[['b',s*1.45,1.5,1.72,.48,.48,.05,INK],['b',s*1.45,1.5,1.76,.4,.4,.05,'#9fe0f7'],['b',s*1.45,.98,1.85,.55,.12,.16,'#8d3a86'],['s',s*1.45-.25,1.15,1.88,.16,.14,.14,'#ff8fc0'],['s',s*1.45+.2,1.15,1.88,.16,.14,.14,'#ffffff']])]));house.position.set(0,0,-10.5);scene.add(house);
+const HX=2.7,HZ=-6.4;her.position.set(HX,0,HZ);her.rotation.y=-.2;scene.add(her,him);him.position.set(.4,0,-5.5);
+const solid=[[0,-10.5,3.3],[HX,HZ,.7],[-12,9,4.5],...pinks.map(p=>[p[0],p[1],.75])];
+const mark=make(heartG);scene.add(mark);const arrow=make(build([['c',0,0,.35,.28,.4,.12,'#e8408c',Math.PI/2,0,0]]));scene.add(arrow);arrow.visible=false;
+// state
+const fresh=()=>({v:3,q:-1,her:0,pal:'',lv:1,xp:0,n:0,up:{ber:1,gap:.72,dmg:1,spd:5.6}});let S=fresh(),pride=5,mode='say',q=[],after=null,opts=null,pick=0,full='',shown=0,foes=[],shots=[],drops=[],pops=[],boss=null,fire=0,spawn=0,safe=0,t=0,pal=null;
+const keys={},stick={x:0,y:0};
+const QS=[{p:'Plumbit',n:8,hp:2,sp:2.3,i:['Side quest 1. She said the Plumbits looked hungry.','You said they were fine. They are not fine. Feed 8 of them!'],a:['So, were they fine?',['No','No, she was right']]},
+{p:'Toastle',n:10,hp:3,sp:1.9,i:['Side quest 2. She said a turtle could be made of toast.','You said that is not a thing. Feed 10 of the thing!'],a:['Is it a thing?',['Yes','Yes, she was right']]},
+{p:'Mopuff',n:12,hp:3,sp:2.9,i:['Side quest 3. She said to turn left back there.','You said you knew the way. Now there are moths. Feed 12!'],a:['Did you know the way?',['She was right','She was so right']]},
+{p:'Mopuff',n:1,hp:45,sp:2.1,boss:1,i:['Oh no. It is every time you ever said "well, actually"...','...and it has become ONE GIANT MOTH.'],a:['Any final arguments?',['No','She was right']]}];
+const show=l=>{full=l;shown=0;$('sr').textContent=l;$('say').hidden=false;$('me').hidden=true;$('say').textContent=''};
+const next=()=>{opts=null;if(q.length){const l=q.shift();if(Array.isArray(l)){show(l[0]);opts=l.slice(1)}else show(l)}else{$('say').hidden=true;$('me').hidden=false;mode='play';const f=after;after=null;f&&f()}};
+const say=(l,f)=>{q=[...l];after=f;mode='say';for(const k in keys)keys[k]=0;endStick();next()};
+const buttons=(host,labels,cb)=>{host.innerHTML='';pick=0;labels.forEach((l,i)=>{const b=document.createElement('button');if(Array.isArray(l)){const s=document.createElement('b');s.textContent=l[0];b.append(s,l[1])}else b.textContent=l;b.className=i?'':'on';b.onclick=e=>{e.stopPropagation();cb(i)};host.append(b)})};
+const move=d=>{const b=[...document.querySelectorAll(mode=='card'?'#deck button':'.ans button')];if(b.length){pick=(pick+d+b.length)%b.length;b.forEach((x,i)=>x.className=i==pick?'on':'')}};
+const finishType=()=>{shown=full.length;$('say').textContent=full+(opts?'':' ▾');if(opts){const w=document.createElement('div');w.className='ans';const cb=opts[1];buttons(w,opts[0],i=>{const c=cb;opts=null;c&&c(i);next()});$('say').append(w)}};
+const act=()=>{if(mode=='card'){document.querySelectorAll('#deck button')[pick]?.click();return}if(mode!='say')return;if(shown<full.length)finishType();else if(opts)$('say').querySelectorAll('button')[pick]?.click();else next()};
+const hud=()=>{$('score').innerHTML=`Her ${+S.her}<br>You 0`;$('lv').textContent='Lv '+S.lv;$('hp').style.width=pride*20+'%';$('hp').style.background=pride<3?'#e0457b':'#35b46f';$('xp').style.width=Math.min(100,S.xp/need()*100)+'%';$('pn').textContent=S.pal?'You + '+S.pal:'You';
+ const Q=QS[S.q];$('goal').textContent=!Q?(S.q>3?(S.done?'She was right. The end.':'Go home and tell her'):'Pick a partner'):Q.boss?'Feed the giant moth':`Feed ${Q.p}s: ${S.n} of ${Q.n}`;$('boss').hidden=!boss;if(boss)$('bb').style.width=Math.max(0,boss.hp/45*100)+'%'};
+const need=()=>3+S.lv*2;
+const CARDS=[['More berries','She said to pack extra.',()=>S.up.ber++],['Faster throws','She said to stop hesitating.',()=>S.up.gap*=.76],['Bigger berries','She said get the good ones.',()=>S.up.dmg+=1],['Comfy shoes','She said wear the other pair.',()=>S.up.spd+=1.1],['Accept help','She offered an hour ago. Restores all pride.',()=>pride=5]];
+const levelUp=()=>{S.xp-=need();S.lv++;mode='card';for(const k in keys)keys[k]=0;endStick();const c=[...CARDS].sort(()=>Math.random()-.5).slice(0,3);$('cards').hidden=false;buttons($('deck'),c,i=>{c[i][2]();S.her++;$('cards').hidden=true;mode='play';hud();if(S.lv==3){pal.scale.setScalar(1.25);burst(pal.position,10);say([`What? ${S.pal} is growing!`,`${S.pal} is now a Big ${S.pal}. She said it would do that.`])}})};
+const setPal=n=>{S.pal=n;if(pal)scene.remove(pal);pal=make(G[n]);pal.scale.setScalar(S.lv>=3?1.25:.85);pal.position.copy(him.position).x-=1.2;scene.add(pal);hud()};
+const quest=i=>{S.q=i;S.n=0;hud();if(i>3){say(['The moth is full. The argument is over.','Go home and tell her. Follow the pink arrow.']);return}say(QS[i].i,()=>{spawn=.1;if(QS[i].boss)addFoe(1);hud()})};
+const addFoe=b=>{const Q=QS[S.q],o=make(G[Q.p]);let x,z,k=0;do{const a=Math.random()*6.283,r=b?12:10+Math.random()*5;x=him.position.x+Math.cos(a)*r;z=him.position.z+Math.sin(a)*r}while(++k<40&&(Math.hypot(x,z)>23||solid.some(s=>Math.hypot(x-s[0],z-s[1])<s[2]+1)));
+ const f={o,hp:Q.hp,sp:Q.sp*(.85+Math.random()*.3),r:b?2:.6,b,ph:Math.random()*6,hit:0,age:0,s:b?3.4:1};o.position.set(x,0,z);o.scale.setScalar(.01);scene.add(o);foes.push(f);if(b)boss=f};
+const burst=(p,n)=>{for(let i=0;i<n;i++){const o=make(heartG);o.position.copy(p).y+=1;o.scale.setScalar(.45);scene.add(o);const a=Math.random()*6.283;pops.push({o,vx:Math.cos(a)*2.5,vz:Math.sin(a)*2.5,vy:4+Math.random()*2,l:.8})}};
+const won=f=>{scene.remove(f.o);foes.splice(foes.indexOf(f),1);burst(f.o.position,f.b?18:3);if(!f.b){const o=make(heartG);o.scale.setScalar(.7);o.position.copy(f.o.position).y=.6;scene.add(o);drops.push(o)}else boss=null;S.n++;const Q=QS[S.q];
+ if(S.n>=Q.n){foes.forEach(e=>{burst(e.o.position,1);scene.remove(e.o)});foes=[];shots.forEach(s=>scene.remove(s.o));shots=[];const i=S.q;S.her++;hud();say(['Side quest complete!',[Q.a[0],Q.a[1]],'Correct! One more point for her.'],()=>{pride=5;quest(i+1)})}hud()};
+const ending=()=>{S.done=1;S.her+=2;hud();him.rotation.y=Math.atan2(HX-him.position.x,HZ-him.position.z);burst(her.position,12);say(['Her: So. How did it go?','Final quest. Think about the GitHub game you sent her.',['She said it looked like AI. Was she right?',['Yes','Obviously yes']],'And the horde game you like? Its creator said he used AI tools on that one.',['So she was...',['Right','Right again']],`Correct! Final score: her ${S.her}, you 0.`,'You did win one thing though. You got her.','P.S. This game was made with AI too. She already knew.',['Want to be wrong again?',['Play again']]],()=>{scene.remove(pal);pal=null;S=fresh();him.position.set(.4,0,-5.5);intro()})};
+const intro=()=>{hud();say(['Her: Careful, there are wild creatures out there. They will swarm you.','You: I am sure it is fine.',['It was not fine. Pick a partner!',['Plumbit','Toastle','Mopuff'],i=>setPal(['Plumbit','Toastle','Mopuff'][i])],'Her: I knew you would pick that one.','Just move around. The berries throw themselves.'],()=>quest(0))};
+const push=(p,r)=>{for(const s of solid){const dx=p.x-s[0],dz=p.z-s[1],d=Math.hypot(dx,dz)||.01,m=s[2]+r;if(d<m){p.x=s[0]+dx/d*m;p.z=s[1]+dz/d*m}}const d=Math.hypot(p.x,p.z);if(d>24){p.x*=24/d;p.z*=24/d}};
+const turn=(o,a,k)=>{let d=(a-o.rotation.y+Math.PI)%(2*Math.PI);if(d<0)d+=2*Math.PI;o.rotation.y+=(d-Math.PI)*k};
+const berryG=build([['s',0,0,0,.2,.2,.2,'#e8408c'],['s',.05,.2,0,.12,.04,.07,'#4fae6c']]);
+const step=dt=>{t+=dt;
+ if(mode=='say'&&shown<full.length){shown=Math.min(full.length,shown+dt*48);if(shown>=full.length)finishType();else $('say').textContent=full.slice(0,shown|0)}
+ for(const p of [...pops]){p.l-=dt;p.vy-=11*dt;p.o.position.x+=p.vx*dt;p.o.position.y+=p.vy*dt;p.o.position.z+=p.vz*dt;p.o.rotation.y+=dt*6;if(p.l<0){scene.remove(p.o);pops.splice(pops.indexOf(p),1)}}
+ her.position.y=Math.abs(Math.sin(t*2))*.06;mark.position.set(HX,2.7+Math.sin(t*3)*.12,HZ);mark.rotation.y=t*2;mark.visible=S.q>3||S.q<0;
+ if(pal)pal.position.y=Math.abs(Math.sin(t*6))*.18;if(mode!='play')return;
+ let mx=(keys.r?1:0)-(keys.l?1:0)+stick.x,mz=(keys.d?1:0)-(keys.u?1:0)+stick.y;const m=Math.hypot(mx,mz),H=him.position;
+ if(m>.12){const k=Math.min(1,m)/m;H.x+=mx*k*S.up.spd*dt;H.z+=mz*k*S.up.spd*dt;turn(him,Math.atan2(mx,mz),Math.min(1,dt*14));H.y=Math.abs(Math.sin(t*11))*.16;him.rotation.z=Math.sin(t*11)*.09}else{H.y=0;him.rotation.z=0}
+ push(H,.4);safe-=dt;him.visible=safe<=0||Math.floor(t*9)%2==0;
+ if(pal){const P=pal.position,dx=H.x-P.x,dz=H.z-P.z,d=Math.hypot(dx,dz);if(d>1.5){P.x+=dx*(d-1.5)/d*Math.min(1,dt*7);P.z+=dz*(d-1.5)/d*Math.min(1,dt*7);turn(pal,Math.atan2(dx,dz),Math.min(1,dt*9))}}
+ const Q=QS[S.q];if(Q&&!Q.boss&&(spawn-=dt)<0&&foes.length<Math.min(9,Q.n-S.n+2)){spawn=.75;addFoe()}
+ for(const f of [...foes]){const p=f.o.position,dx=H.x-p.x,dz=H.z-p.z,d=Math.hypot(dx,dz)||.01;f.age+=dt;f.hit-=dt;if(d>17){const a=Math.atan2(dz,dx)+Math.random()-.5;p.x=H.x-Math.cos(a)*11;p.z=H.z-Math.sin(a)*11;f.age=0}const k=f.hit>0?-.8:1;if(f.age>.4){p.x+=dx/d*f.sp*k*dt;p.z+=dz/d*f.sp*k*dt}
+  for(const e of foes)if(e!=f){const ex=p.x-e.o.position.x,ez=p.z-e.o.position.z,l=Math.hypot(ex,ez)||.01;if(l<1.25){p.x+=ex/l*(1.25-l)*.5;p.z+=ez/l*(1.25-l)*.5}}
+  push(p,f.r*.6);p.y=Math.abs(Math.sin(t*5+f.ph))*(Q.p=='Mopuff'?.5:.22)*(f.b?1.6:1);turn(f.o,Math.atan2(dx,dz),Math.min(1,dt*8));const s=f.s*Math.min(1,f.age*3)*(f.hit>0?1.12:1);f.o.scale.set(s,s*(f.hit>0?.85:1),s);
+  if(d<f.r+.45&&safe<=0&&f.age>.5){pride--;safe=1.2;f.hit=.5;if(pride<=0){pride=5;S.her++;foes.forEach(e=>e.hit=1.5);say(['Out of pride!','Her: I told you to dodge.','She gave you your pride back. One more point for her.'])}hud();if(mode!='play')return}}
+ if((fire-=dt)<0&&pal&&foes.length){const near=foes.filter(f=>f.age>.3).map(f=>[f.o.position.distanceTo(H),f]).filter(a=>a[0]<11).sort((a,b)=>a[0]-b[0]);if(near.length){fire=S.up.gap;for(let i=0;i<S.up.ber;i++){const f=near[i%near.length][1],o=make(berryG);o.position.copy(pal.position).y+=1;o.scale.setScalar(.85+S.up.dmg*.2);scene.add(o);shots.push({o,f,a:o.position.clone(),l:-i*.08,d:Math.max(.25,near[i%near.length][0]/17)})}}}
+ for(const s of [...shots]){s.l+=dt;const k=Math.max(0,s.l/s.d),e=s.f.o.position;s.o.position.lerpVectors(s.a,e,Math.min(1,k));s.o.position.y=1+Math.sin(Math.min(1,k)*Math.PI)*1.4;if(k>=1){scene.remove(s.o);shots.splice(shots.indexOf(s),1);if(foes.includes(s.f)){s.f.hp-=S.up.dmg;s.f.hit=s.f.b?.06:.16;if(s.f.hp<=0){won(s.f);if(mode!='play')return}else if(s.f.b)hud()}}}
+ for(const o of [...drops]){o.rotation.y+=dt*3;const dx=H.x-o.position.x,dz=H.z-o.position.z,d=Math.hypot(dx,dz);if(d<6){o.position.x+=dx/d*9*dt;o.position.z+=dz/d*9*dt}if(d<.7){scene.remove(o);drops.splice(drops.indexOf(o),1);S.xp++;hud();if(S.xp>=need()){levelUp();return}}}
+ arrow.visible=S.q>3&&!S.done;if(arrow.visible){arrow.position.set(H.x,2.5,H.z);arrow.rotation.y=Math.atan2(HX-H.x,HZ-H.z);if(Math.hypot(HX-H.x,HZ-H.z)<2)arrow.visible=false,ending()}};
+const look=new T.Vector3(),size=()=>{const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio||1,1.75));ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const draw=k=>{look.lerp(him.position,k);look.y=0;const f=cam.aspect<.8?1.3:1;cam.position.set(look.x,6.6*f,look.z+9.6*f);cam.lookAt(look.x,1,look.z-1);sun.position.set(look.x-9,18,look.z+8);sun.target.position.copy(look);ren.render(scene,cam)};
+let last=0;const loop=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;step(dt);draw(Math.min(1,dt*7));requestAnimationFrame(loop)};
+const K={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'};
+addEventListener('keydown',e=>{const k=K[e.key];if(k){e.preventDefault();if(mode=='play')keys[k]=1;else if(!e.repeat)move(k=='r'||k=='d'?1:-1)}else if(e.key==' '||e.key=='Enter'){e.preventDefault();if(!e.repeat)act()}});
+addEventListener('keyup',e=>{if(K[e.key])keys[K[e.key]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+let org=null;const joy=$('joy');function endStick(){org=null;stick.x=stick.y=0;$('joy').hidden=true}
+cv.onpointerdown=e=>{if(mode=='say'){act();return}if(mode!='play')return;org=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(_){}joy.hidden=false;joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';joy.firstChild.style.transform=''};
+cv.onpointermove=e=>{if(!org)return;let x=e.clientX-org[0],y=e.clientY-org[1];const d=Math.hypot(x,y),k=d>42?42/d:1;x*=k;y*=k;stick.x=x/42;stick.y=y/42;joy.firstChild.style.transform=`translate(${x}px,${y}px)`};
+cv.onpointerup=cv.onpointercancel=endStick;$('say').onclick=act;
+new ResizeObserver(size).observe(cv);size();look.copy(him.position);
+window.claude?.hot?.snapshot(()=>S);
+const start=d=>{if(d?.v==3&&d.pal&&!d.done){S=d;setPal(d.pal);quest(d.q)}else intro();requestAnimationFrame(n=>{last=n;loop(n)})};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.__g={step,act,keys,stick,him,get st(){return{S,mode,foes:foes.length,pride,line:full,boss:boss?.hp}},get near(){return foes.map(f=>[f.o.position.x,f.o.position.z])},HX,HZ};
+}}</script>
+</body>
+</html>
